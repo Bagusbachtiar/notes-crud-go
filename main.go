@@ -44,6 +44,9 @@ func main() {
 	//net/http is like the path net is the folder http the actual package and then () parentheses to execute func
 	mux := http.NewServeMux() 
 
+	//mux.Handle serve a ready made handler object in this case the front end folder
+	mux.Handle("GET /", http.FileServer(http.Dir("public")))
+
 	//mux.HandleFunc is a method, mux is from var above and HanldeFunc is a method attached to mux
 	//mux.HandleFunc takes two inputs inside its parentheses: the URL pattern ("POST /notes") and an anonymous function (func(w http.ResponseWriter, r *http.Request)) that runs whenever a user hits that URL
 	//1. The Route, POST /notes . this tells mux to trigger this function when http post req arrives at notes like in Laravel route::post('/notes', ...)
