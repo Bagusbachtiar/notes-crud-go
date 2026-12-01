@@ -11,6 +11,10 @@ import (
 	"net/http"
 	//Reads computer environtment variables (os.Getemv("DATABASE_URL"))
 	"os"
+	"errors"
+	"strconv"
+
+	"github.com/jackc/pgx/v5"
 	//postgress driver that creates dbPool Connection
 	"github.com/jackc/pgx/v5/pgxpool"
 	//Loads key value pairs from .env file into memmory
@@ -112,7 +116,57 @@ func main() {
 		json.NewEncoder(w).Encode(notes)
 	})
 
+	mux.HandleFunc("PUT /notes/{id}", func(w http.ResponseWriter, r *http.Request) {
+		//Reads the {id} wildcard from the URL path (e.g., if the user visits /notes/7, r.PathValue("id") returns the text string "7")
+		//Atoi converts the string to an integer. If the conversion fails (e.g., if the user visits /notes/abc), it returns an error.
+		id, err := strconv.Atoi(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "Invalid note ID", http.StatusBadRequest)
+			return
+		}
+
+		var input Note
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Title == "" {
+			http.Error(w, "Title and content are required", http.StatusBadRequest)
+			return
+		}
+
+		if err := store.UpdateNote(r.Context(), id, input.Title, input.Content); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				http.Error(w, "Note not found", http.StatusNotFound)
+				return
+			}
+			log.Printf("DB Update Error: %v", err)
+			http.Error(w, "Failed to update note", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"message": "Note Updated!"})
+	})
+
+	mux.HandleFunc("DELETE /notes/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.Atoi(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "Invalid note ID", http.StatusBadRequest)
+			return
+		}
+
+		if err := store.DeleteNote(r.Context(), id); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				http.Error(w, "Note not found", http.StatusNotFound)
+				return
+			}
+			log.Printf("DB Delete Error: %v", err)
+			http.Error(w, "Failed to delete note", http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]string{"message": "Note Deleted!"})
+	})
+
+
 	//show message in terminal if Program is running or error. when error then just terminates program
 	log.Println("📝 Notes CRUD API running on http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))
+	log.Fatal(http.ListenAndServe(":8080", mux))		
 }

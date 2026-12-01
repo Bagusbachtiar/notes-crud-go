@@ -51,10 +51,12 @@ func (s *NoteStore) GetAllNotes(ctx context.Context) ([]Note, error) {
 //UpdateNote by ID 
 func (s *NoteStore) UpdateNote(ctx context.Context, id int, title, content string) error {
 	query := `UPDATE notes SET title = $1, content = $2 WHERE id = $3`
-	cmdTag, err := s.cb.Exec(ctx, query, title, content, id)
+	//is a receipt object returned by PostgreSQL after executing a command. It contains information about the execution of the command, such as the number of rows affected.
+	cmdTag, err := s.db.Exec(ctx, query, title, content, id)
 	if err != nil {
 		return err
 	}
+	//if no row affected then return errNoRows
 	if cmdTag.RowsAffected() == 0 {
 		return pgx.ErrNoRows
 	}
