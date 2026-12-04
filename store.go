@@ -2,9 +2,14 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"time"
+
+
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5"
-
+	"golang.org/x/crypto/bcrypt"
 )
 
 //Notestore holds our neon db Connection
