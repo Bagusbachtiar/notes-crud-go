@@ -17,65 +17,6 @@ type NoteStore struct {
 	db *pgxpool.Pool
 }
 
-//CreateUser hashes the password and inserts a new user into the database
-func (s *NoteStore) CreateUser(ctx context.Context, email, plainPassword string) error {
-	hashedBytes, err := bcrypt.GenerateFromPassword([]byte(plainPassword), bcrypt.DefaultCost)
-	if err != nil {
-		return err
-	}
-
-	query := `INSERT INTO users (email, password_hash) VALUES ($1, $2)`
-	_, err = s.db.Exec(ctx, query, email, string(hashedBytes))
-	return err
-}
-
-//AuthenticateUser checks if the provided email and password match a user in the database
-func (s *NoteStore) AuthenticateUser(ctx context.Context, email, plainPassword string) (int, error) {
-	var userID int
-	var hashedPassword string
-
-	query := `SELECT id, password_hash FROM users WHERE email = $1`
-	err := s.db.QueryRow(ctx, query, email).Scan(&userID, &hashedPassword)
-	if err != nil {
-		return 0, err
-	}
-
-	if err := bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(plainPassword)); err != nil {
-		return 0, err
-	}
-
-	return userID, nil
-}
-
-//CreateSession generates a new session token and saves it for 224 hours
-func (s *NoteStore) CreateSession(ctx context.Context, userID int) (string, error) {
-	randomBytes := make([]byte, 32)
-	_, err := rand.Read(randomBytes); err != nil {
-		return "", err
-	}
-	token := hex.EncodeToString(randomBytes)
-	expiresAt := time.Now().Add(224 * time.Hour)
-
-	query := `INSERT INTO sessions (user_id, token, expires_at) VALUES ($1, $2, $3)`
-	_, err = s.db.Exec(ctx, query, userID, token, expiresAt)
-	if err != nil {
-		return "", err
-	}
-	return token, nil
-}
-
-func (s *NoteStore) GetUserBySessionToken(ctx context.Context, token string) (int, error) {
-	var u User
-	query := `SELECT users.id, users.email, users.created_at 
-	FROM sessions 
-	JOIN users ON users.id = sessions.user_id 
-	WHERE sessions.token = $1 AND sessions.expires_at > NOW()`
-
-	err := s.db.QueryRow(ctx, query, token).Scan(&u.ID, &u.Email, &u.CreatedAt)
-	return u, err
-}
-
-
 //CreateNote inserts a new row into neon postgress (like Note::create() in Laravel)
 //* is a pointer to existing var NoteStore that already processed by RAM so when u have same Var construct to process u use * to save memmory. 
 func (s *NoteStore) CreateNote(ctx context.Context, title, content string) error {
