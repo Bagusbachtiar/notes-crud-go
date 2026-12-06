@@ -1,42 +1,55 @@
 const form = document.getElementById("noteForm");
-const titleInput = document.getElementById("title");
+const companyInput = document.getElementById("company");
+const roleInput = document.getElementById("role");
+const statusSelect = document.getElementById("statusSelect");
+const jobUrlInput = document.getElementById("jobUrl");
 const contentInput = document.getElementById("content");
 const submitBtn = form.querySelector("button[type='submit']");
 const notesList = document.getElementById("notesList");
+const foundInInput = document.getElementById("foundIn");
 const statusEl = document.getElementById("status");
 
-let editingId = null; // null = creating new note, number = editing existing note
+let editingId = null;
 
-// 1. GET /notes -> Fetch all notes and render cards with Edit & Delete buttons
 async function loadNotes() {
   const res = await fetch("/notes");
   const notes = await res.json();
 
   if (!notes || notes.length === 0) {
-    notesList.innerHTML = `<p class="text-slate-500 text-sm">No notes yet. Create one above!</p>`;
+    notesList.innerHTML = `<p style="color:#64748b;font-size:0.9rem;">No job applications logged yet.</p>`;
     return;
   }
 
-  notesList.innerHTML = notes.map(note => `
-    <div class="note-card">
-      <div class="note-header">
-        <h3 class="note-title">${escapeHtml(note.title)}</h3>
-        <span class="note-id">#${note.id}</span>
+  notesList.innerHTML = notes.map(job => `
+  <div class="note-card">
+    <div class="note-header">
+      <div>
+        <h3 class="note-title">${escapeHtml(job.company)} — ${escapeHtml(job.role)}</h3>
+        ${job.found_in ? `<span style="font-size:0.8rem;color:#64748b;">Found via: <strong>${escapeHtml(job.found_in)}</strong></span><br>` : ""}
+        ${job.job_url ? `<a class="job-link" href="${escapeHtml(job.job_url)}" target="_blank" rel="noopener">View Job Posting ↗</a>` : ""}
       </div>
-      <p class="note-content">${escapeHtml(note.content)}</p>
-      <div class="note-actions">
-        <button type="button" class="btn-edit" onclick="startEdit(${note.id}, '${escapeAttr(note.title)}', '${escapeAttr(note.content)}')">Edit</button>
-        <button type="button" class="btn-delete" onclick="deleteNote(${note.id})">Delete</button>
-      </div>
+      <span class="badge badge-${escapeHtml(job.status.split(' ')[0])}">${escapeHtml(job.status)}</span>
     </div>
-  `).join("");
+    ${job.content ? `<p class="note-content">${escapeHtml(job.content)}</p>` : ""}
+    <div class="note-actions">
+      <button type="button" class="btn-edit" onclick="startEdit(${job.id}, '${escapeAttr(job.company)}', '${escapeAttr(job.role)}', '${escapeAttr(job.status)}', '${escapeAttr(job.found_in)}', '${escapeAttr(job.job_url)}', '${escapeAttr(job.content)}')">Edit</button>
+      <button type="button" class="btn-delete" onclick="deleteNote(${job.id})">Delete</button>
+    </div>
+  </div>
+`).join("");
 }
 
-// 2. POST /notes OR PUT /notes/{id}
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const title = titleInput.value;
-  const content = contentInput.value;
+ const payload = {
+  company: companyInput.value,
+  role: roleInput.value,
+  status: statusSelect.value,
+  found_in: foundInInput.value,
+  job_url: jobUrlInput.value,
+  content: contentInput.value
+};
+
 
   const url = editingId ? `/notes/${editingId}` : "/notes";
   const method = editingId ? "PUT" : "POST";
@@ -44,31 +57,33 @@ form.addEventListener("submit", async (e) => {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ title, content })
+    body: JSON.stringify(payload)
   });
 
   if (res.ok) {
-    showStatus(editingId ? "Note updated!" : "Note saved!");
+    showStatus(editingId ? "Application updated!" : "Application saved!");
     resetFormMode();
     loadNotes();
   }
 });
 
-// 3. Fill form with selected note to edit
-function startEdit(id, title, content) {
+function startEdit(id, company, role, status, foundIn, jobUrl, content) {
   editingId = id;
-  titleInput.value = title;
+  companyInput.value = company;
+  roleInput.value = role;
+  statusSelect.value = status;
+  foundInInput.value = foundIn;
+  jobUrlInput.value = jobUrl;
   contentInput.value = content;
-  submitBtn.textContent = `Update Note #${id}`;
-  titleInput.focus();
+  submitBtn.textContent = `Update Application #${id}`;
+  companyInput.focus();
 }
 
-// 4. DELETE /notes/{id}
 async function deleteNote(id) {
   const res = await fetch(`/notes/${id}`, { method: "DELETE" });
   if (res.ok) {
     if (editingId === id) resetFormMode();
-    showStatus("Note deleted!");
+    showStatus("Application deleted!");
     loadNotes();
   }
 }
@@ -76,7 +91,7 @@ async function deleteNote(id) {
 function resetFormMode() {
   editingId = null;
   form.reset();
-  submitBtn.textContent = "Save Note";
+  submitBtn.textContent = "Add Application";
 }
 
 function showStatus(msg) {
@@ -87,12 +102,12 @@ function showStatus(msg) {
 
 function escapeHtml(text) {
   const div = document.createElement("div");
-  div.textContent = text;
+  div.textContent = text || "";
   return div.innerHTML;
 }
 
 function escapeAttr(text) {
-  return String(text).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n");
+  return String(text || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n");
 }
 
 loadNotes();

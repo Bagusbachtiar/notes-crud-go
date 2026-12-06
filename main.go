@@ -68,18 +68,18 @@ func main() {
 		//Decode is to reads the Json text and translate it into Go Fields like `json:"id"` in the model.go and input the values directly
 		//& is to decode input directly to Note box so it fills struct directly with out creating duplicates in ram
 		//After ; || means OR, so basically if err OR input Title isnt there 
-		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Title == "" {
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Company == "" {
 			//http.Error is a helper function from net/http
 			//w is the var for http.ResponseWriter so http.Error knows where to send reply
 			//http.StatusBadRequest is a built in constan from net.http. which holds the HTTP status code 400
-			http.Error(w, "Title and content are required", http.StatusBadRequest)
+			http.Error(w, "Company and content are required", http.StatusBadRequest)
 			return
 		}
 
 		//store is local Var use to connect the db, and  NoteStore ia a struct inside store.go to use pgxpool
 		//CreateNote is a methode also defined in store.go
 		//input is var for a empty box like $store in laravel. then it calls Title calling the Var naming in model.go
-		if err := store.CreateNote(r.Context(), input.Title, input.Content); err != nil{
+		if err := store.CreateNote(r.Context(), input.Company, input.Status, input.Role, input.JobUrl, input.FoundIn, input.Content); err != nil{
 			//this is to print the log message and %v is to copy the log and put it in terminal, then err is values or argument
 			log.Printf("DB Insert Error: %v", err)
 			//also built in constan from net/http. then throw the error which this one is from server  
@@ -126,12 +126,12 @@ func main() {
 		}
 
 		var input Note
-		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Title == "" {
+		if err := json.NewDecoder(r.Body).Decode(&input); err != nil || input.Company == "" {
 			http.Error(w, "Title and content are required", http.StatusBadRequest)
 			return
 		}
 
-		if err := store.UpdateNote(r.Context(), id, input.Title, input.Content); err != nil {
+		if err := store.UpdateNote(r.Context(), id, input.Company, input.Role, input.Status, input.JobUrl, input.FoundIn, input.Content); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				http.Error(w, "Note not found", http.StatusNotFound)
 				return

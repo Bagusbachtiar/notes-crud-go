@@ -2,14 +2,9 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
-	"time"
-
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/crypto/bcrypt"
 )
 
 //Notestore holds our neon db Connection
@@ -19,16 +14,16 @@ type NoteStore struct {
 
 //CreateNote inserts a new row into neon postgress (like Note::create() in Laravel)
 //* is a pointer to existing var NoteStore that already processed by RAM so when u have same Var construct to process u use * to save memmory. 
-func (s *NoteStore) CreateNote(ctx context.Context, title, content string) error {
-	query := `INSERT INTO notes (title, content) VALUES ($1, $2)`
+func (s *NoteStore) CreateNote(ctx context.Context, company, role, status, job_url, found_in, content string) error {
+	query := `INSERT INTO notes (company, role, status, job_url, found_in, content) VALUES ($1, $2, $3, $4, $5, $6)`
 	//_ throw 1st values which is succed and take 2nd values which is error. in EXEC only have/need to get 1 values which is error. no need succes return.
-	_, err := s.db.Exec(ctx, query, title, content)
+	_, err := s.db.Exec(ctx, query, company, role, status, job_url, found_in, content)
 	return err
 }
 
 //GetAllNotes fetches every note from neon porstgres (like Note::all() in Laravel)
 func (s *NoteStore) GetAllNotes(ctx context.Context) ([]Note, error) {
-	query := `SELECT id, title, content, created_at FROM notes ORDER BY id DESC`
+	query := `SELECT id, company, role, status, job_url, found_in, content, created_at FROM notes ORDER BY id DESC`
 
 	//in Query return 2 value not like Exec. rows in the db, and the error
 	rows, err := s.db.Query(ctx, query)
@@ -46,7 +41,7 @@ func (s *NoteStore) GetAllNotes(ctx context.Context) ([]Note, error) {
 		//making new n var from struct Note in model.go
 		var n Note
 		// 1st part of this is catching error in rows.Scan after ; is to see if the err is nil (zero) if its not zero then return nil, err
-		if err := rows.Scan(&n.ID, &n.Title, &n.Content, &n.CreatedAt); err != nil {
+		if err := rows.Scan(&n.ID, &n.Company, &n.Role, &n.Status, &n.JobUrl, &n.FoundIn, &n.Content, &n.CreatedAt); err != nil {
 			return nil, err
 		}
 		//the n data that already scanned and correct is inserted to notes. which is Note struct in model.go
@@ -56,10 +51,10 @@ func (s *NoteStore) GetAllNotes(ctx context.Context) ([]Note, error) {
 }
 
 //UpdateNote by ID 
-func (s *NoteStore) UpdateNote(ctx context.Context, id int, title, content string) error {
-	query := `UPDATE notes SET title = $1, content = $2 WHERE id = $3`
+func (s *NoteStore) UpdateNote(ctx context.Context, id int, company, role, status, job_url, found_in, content string) error {
+	query := `UPDATE notes SET company = $1, role = $2, status = $3, job_url = $4, found_in = $5, content = $6 WHERE id = $7`
 	//is a receipt object returned by PostgreSQL after executing a command. It contains information about the execution of the command, such as the number of rows affected.
-	cmdTag, err := s.db.Exec(ctx, query, title, content, id)
+	cmdTag, err := s.db.Exec(ctx, query, company, role, status, job_url, found_in, content, id)
 	if err != nil {
 		return err
 	}

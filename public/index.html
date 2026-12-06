@@ -3,29 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Go + Neon Postgres Notes</title>
+  <title>Job Application Tracker</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div class="container">
-    <h1>📝 Go + Postgres Notes</h1>
+    <h1>💼 Job Application Tracker</h1>
 
-    <!-- Create Note Form -->
     <form id="noteForm">
-      <div class="field">
-        <label>Title</label>
-        <input id="title" type="text" required placeholder="Enter note title..." />
+      <div class="row">
+        <div class="field">
+          <label>Company *</label>
+          <input id="company" type="text" required placeholder="e.g. GoTo, Traveloka..." />
+        </div>
+        <div class="field">
+          <label>Role *</label>
+          <input id="role" type="text" required placeholder="e.g. Backend Go Engineer" />
+        </div>
       </div>
-      <div class="field">
-        <label>Content</label>
-        <textarea id="content" rows="3" placeholder="Write your note..."></textarea>
+
+      <div class="row">
+        <div class="field">
+          <label>Status</label>
+          <select id="statusSelect">
+            <option value="Applied">Applied</option>
+            <option value="Technical Test">Technical Test</option>
+            <option value="Interview">Interview</option>
+            <option value="Offer">Offer</option>
+            <option value="Rejected">Rejected</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Job Link (Optional)</label>
+          <input id="jobUrl" type="url" placeholder="https://..." />
+        </div>
+              <div class="field">
+        <label>Found In (e.g. LinkedIn, Glints, JobStreet, Referral)</label>
+        <input id="foundIn" type="text" placeholder="Where did you find this job?" />
       </div>
-      <button type="submit">Save Note</button>
+      </div>
+
+      <div class="field">
+        <label>Notes</label>
+        <textarea id="content" rows="2" placeholder="Salary expectation, recruiter name, interview notes..."></textarea>
+      </div>
+
+      <button type="submit">Add Application</button>
       <p id="status" class="status hidden"></p>
     </form>
 
-    <!-- Notes List -->
-    <h2>Saved Notes</h2>
+    <h2>Applied Jobs</h2>
     <div id="notesList" class="notes-list"></div>
   </div>
 

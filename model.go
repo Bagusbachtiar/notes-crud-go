@@ -4,16 +4,14 @@ import "time"
 
 //Note is our Model (just like Note.php in Laravel).
 // Each field matches one column in your Neon Postgres 'notes' table.
-type User Struct {
-	ID 			int 		`json:"id"`
-	Email 		string 		`json:"email"`
-	Password 	string 		`json:"password, omitempty"`
-	CreatedAt 	time.Time 	`json:"created_at"`
-}
 
 type Note struct {
 	ID			int			`json:"id"`
-	Title 		string		`json:"title"`
+	Company 	string		`json:"company"`
+	Role		string		`json:"role"`
+	Status		string		`json:"status"`
+	JobUrl		string		`json:"job_url"`
 	Content		string		`json:"content"`
+	FoundIn		string		`json:"found_in"`
 	CreatedAt	time.Time	`json:"created_at"`
 }
