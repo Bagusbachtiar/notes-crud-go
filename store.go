@@ -34,7 +34,8 @@ func (s *NoteStore) GetAllNotes(ctx context.Context) ([]Note, error) {
 	defer rows.Close()
 
 	//empty list from struct model in model.go
-	var notes []Note
+	//Always returns [] in JSON instead of null when 0 rows exist
+	notes := []Note{}
 
 	//for is loop, rows.Next is pointing the loop to get the next Row and parentheses is to trigger it wether u get the row or not
 	for rows.Next() {
