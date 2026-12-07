@@ -167,6 +167,10 @@ func main() {
 
 
 	//show message in terminal if Program is running or error. when error then just terminates program
-	log.Println("📝 Notes CRUD API running on http://localhost:8080")
-	log.Fatal(http.ListenAndServe(":8080", mux))		
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080" // Default port if not specified in environment
+	}
+	log.Printf("Server is running on port %s", port)
+	log.Fatal(http.ListenAndServe(":"+port, mux))
 }

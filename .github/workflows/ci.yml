@@ -1,0 +1,35 @@
+name: Go CI & Docker Build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Run static analysis (go vet)
+        run: go vet ./...
+
+      - name: Run unit tests
+        run: go test -v ./...
+
+      - name: Build Linux binary
+        run: CGO_ENABLED=0 GOOS=linux go build -o job-tracker .
+
+      - name: Verify Docker image builds cleanly
+        run: docker build -t job-tracker:ci .
