@@ -1,55 +1,148 @@
-const form = document.getElementById("noteForm");
+let allJobs = [];
+let activeStatus = "All";
+let editingId = null;
+
+const applicationsBody = document.getElementById("applicationsBody");
+const searchInput = document.getElementById("searchInput");
+const searchBtn = document.getElementById("searchBtn");
+const statsGrid = document.getElementById("statsGrid");
+
+// Modal elements
+const appModal = document.getElementById("appModal");
+const modalTitle = document.getElementById("modalTitle");
+const openAddModalBtn = document.getElementById("openAddModalBtn");
+const closeModalBtn = document.getElementById("closeModalBtn");
+const cancelModalBtn = document.getElementById("cancelModalBtn");
+const noteForm = document.getElementById("noteForm");
+
+// Form inputs
 const companyInput = document.getElementById("company");
 const roleInput = document.getElementById("role");
 const statusSelect = document.getElementById("statusSelect");
+const foundInInput = document.getElementById("foundIn");
 const jobUrlInput = document.getElementById("jobUrl");
 const contentInput = document.getElementById("content");
-const submitBtn = form.querySelector("button[type='submit']");
-const notesList = document.getElementById("notesList");
-const foundInInput = document.getElementById("foundIn");
-const statusEl = document.getElementById("status");
+const submitBtn = document.getElementById("submitBtn");
+const toastEl = document.getElementById("toast");
 
-let editingId = null;
-
-async function loadNotes() {
+// 1. Fetch all applications from Go backend
+async function loadJobs() {
   const res = await fetch("/notes");
-  const notes = await res.json();
+  allJobs = (await res.json()) || [];
+  updateCounters();
+  renderTable();
+}
 
-  if (!notes || notes.length === 0) {
-    notesList.innerHTML = `<p style="color:#64748b;font-size:0.9rem;">No job applications logged yet.</p>`;
+// 2. Update the 6 stat cards
+function updateCounters() {
+  const statuses = ["Applied", "Interviewing", "Offer", "Rejected", "Withdrawn"];
+  document.getElementById("count-All").textContent = allJobs.length;
+
+  statuses.forEach(st => {
+    const count = allJobs.filter(j => normalizeStatus(j.status) === st).length;
+    document.getElementById(`count-${st}`).textContent = count;
+  });
+}
+
+// 3. Render filtered table rows
+function renderTable() {
+  const query = searchInput.value.trim().toLowerCase();
+
+  const filtered = allJobs.filter(job => {
+    const matchesStatus = activeStatus === "All" || normalizeStatus(job.status) === activeStatus;
+    const matchesSearch =
+      !query ||
+      (job.company || "").toLowerCase().includes(query) ||
+      (job.role || "").toLowerCase().includes(query) ||
+      (job.found_in || "").toLowerCase().includes(query);
+    return matchesStatus && matchesSearch;
+  });
+
+  if (filtered.length === 0) {
+    applicationsBody.innerHTML = `
+      <tr>
+        <td colspan="5" style="text-align:center;color:#64748b;padding:2rem;">
+          No job applications match your filter.
+        </td>
+      </tr>
+    `;
     return;
   }
 
-  notesList.innerHTML = notes.map(job => `
-  <div class="note-card">
-    <div class="note-header">
-      <div>
-        <h3 class="note-title">${escapeHtml(job.company)} — ${escapeHtml(job.role)}</h3>
-        ${job.found_in ? `<span style="font-size:0.8rem;color:#64748b;">Found via: <strong>${escapeHtml(job.found_in)}</strong></span><br>` : ""}
-        ${job.job_url ? `<a class="job-link" href="${escapeHtml(job.job_url)}" target="_blank" rel="noopener">View Job Posting ↗</a>` : ""}
-      </div>
-      <span class="badge badge-${escapeHtml(job.status.split(' ')[0])}">${escapeHtml(job.status)}</span>
-    </div>
-    ${job.content ? `<p class="note-content">${escapeHtml(job.content)}</p>` : ""}
-    <div class="note-actions">
-      <button type="button" class="btn-edit" onclick="startEdit(${job.id}, '${escapeAttr(job.company)}', '${escapeAttr(job.role)}', '${escapeAttr(job.status)}', '${escapeAttr(job.found_in)}', '${escapeAttr(job.job_url)}', '${escapeAttr(job.content)}')">Edit</button>
-      <button type="button" class="btn-delete" onclick="deleteNote(${job.id})">Delete</button>
-    </div>
-  </div>
-`).join("");
+  applicationsBody.innerHTML = filtered.map(job => {
+    const currentStatus = normalizeStatus(job.status);
+    const dateStr = job.created_at ? job.created_at.slice(0, 10) : "-";
+
+    return `
+      <tr>
+        <td>
+          <div class="company-name">${escapeHtml(job.company)}</div>
+          <div class="role-title">${escapeHtml(job.role)}</div>
+          ${job.found_in ? `<div class="found-on">Found on: ${escapeHtml(job.found_in)}</div>` : ""}
+          ${job.job_url ? `<a class="job-link" href="${escapeHtml(job.job_url)}" target="_blank" rel="noopener">View job posting ↗</a>` : ""}
+        </td>
+        <td class="date-cell">${escapeHtml(dateStr)}</td>
+        <td>
+          <div class="status-cell">
+            <select id="row-status-${job.id}" class="inline-status">
+              ${["Applied", "Interviewing", "Offer", "Rejected", "Withdrawn"]
+                .map(opt => `<option value="${opt}" ${currentStatus === opt ? "selected" : ""}>${opt}</option>`)
+                .join("")}
+            </select>
+          </div>
+        </td>
+        <td class="notes-cell">
+          ${job.content ? escapeHtml(job.content) : `<span class="notes-empty">No notes</span>`}
+        </td>
+        <td>
+          <div class="actions-cell">
+            <button type="button" class="link-btn link-edit" onclick="openEditModal(${job.id})">Edit</button>
+            <button type="button" class="link-btn link-delete" onclick="deleteJob(${job.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
 }
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
- const payload = {
-  company: companyInput.value,
-  role: roleInput.value,
-  status: statusSelect.value,
-  found_in: foundInInput.value,
-  job_url: jobUrlInput.value,
-  content: contentInput.value
-};
+// 4. Inline status Update button (PUT /notes/{id})
+async function quickUpdateStatus(id) {
+  const job = allJobs.find(j => j.id === id);
+  if (!job) return;
 
+  const newStatus = document.getElementById(`row-status-${id}`).value;
+  const payload = {
+    company: job.company,
+    role: job.role,
+    status: newStatus,
+    found_in: job.found_in || "",
+    job_url: job.job_url || "",
+    content: job.content || ""
+  };
+
+  const res = await fetch(`/notes/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  if (res.ok) {
+    showToast(`Status updated to ${newStatus}`);
+    loadJobs();
+  }
+}
+
+// 5. Modal Form Submit (POST /notes or PUT /notes/{id})
+noteForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    company: companyInput.value,
+    role: roleInput.value,
+    status: statusSelect.value,
+    found_in: foundInInput.value,
+    job_url: jobUrlInput.value,
+    content: contentInput.value
+  };
 
   const url = editingId ? `/notes/${editingId}` : "/notes";
   const method = editingId ? "PUT" : "POST";
@@ -61,43 +154,86 @@ form.addEventListener("submit", async (e) => {
   });
 
   if (res.ok) {
-    showStatus(editingId ? "Application updated!" : "Application saved!");
-    resetFormMode();
-    loadNotes();
+    closeModal();
+    showToast(editingId ? "Application updated!" : "Application added!");
+    loadJobs();
   }
 });
 
-function startEdit(id, company, role, status, foundIn, jobUrl, content) {
-  editingId = id;
-  companyInput.value = company;
-  roleInput.value = role;
-  statusSelect.value = status;
-  foundInInput.value = foundIn;
-  jobUrlInput.value = jobUrl;
-  contentInput.value = content;
-  submitBtn.textContent = `Update Application #${id}`;
-  companyInput.focus();
-}
-
-async function deleteNote(id) {
+// 6. Delete Application (DELETE /notes/{id})
+async function deleteJob(id) {
   const res = await fetch(`/notes/${id}`, { method: "DELETE" });
   if (res.ok) {
-    if (editingId === id) resetFormMode();
-    showStatus("Application deleted!");
-    loadNotes();
+    showToast("Application deleted");
+    loadJobs();
   }
 }
 
-function resetFormMode() {
+// Stat card filtering
+statsGrid.addEventListener("click", (e) => {
+  const card = e.target.closest(".stat-card");
+  if (!card) return;
+
+  document.querySelectorAll(".stat-card").forEach(c => c.classList.remove("active"));
+  card.classList.add("active");
+  activeStatus = card.dataset.status;
+  renderTable();
+});
+
+// Live search & Search button
+searchInput.addEventListener("input", renderTable);
+searchBtn.addEventListener("click", renderTable);
+
+// Modal controls
+openAddModalBtn.addEventListener("click", () => {
   editingId = null;
-  form.reset();
-  submitBtn.textContent = "Add Application";
+  noteForm.reset();
+  modalTitle.textContent = "Add Application";
+  submitBtn.textContent = "Save Application";
+  appModal.classList.remove("hidden");
+  companyInput.focus();
+});
+
+function openEditModal(id) {
+  const job = allJobs.find(j => j.id === id);
+  if (!job) return;
+
+  editingId = id;
+  companyInput.value = job.company || "";
+  roleInput.value = job.role || "";
+  statusSelect.value = normalizeStatus(job.status);
+  foundInInput.value = job.found_in || "";
+  jobUrlInput.value = job.job_url || "";
+  contentInput.value = job.content || "";
+
+  modalTitle.textContent = "Edit Application";
+  submitBtn.textContent = "Update Application";
+  appModal.classList.remove("hidden");
+  companyInput.focus();
 }
 
-function showStatus(msg) {
-  statusEl.textContent = msg;
-  statusEl.classList.remove("hidden");
-  setTimeout(() => statusEl.classList.add("hidden"), 2000);
+function closeModal() {
+  appModal.classList.add("hidden");
+  editingId = null;
+}
+
+closeModalBtn.addEventListener("click", closeModal);
+cancelModalBtn.addEventListener("click", closeModal);
+appModal.addEventListener("click", (e) => {
+  if (e.target === appModal) closeModal();
+});
+
+// Helpers
+function normalizeStatus(st) {
+  if (!st) return "Applied";
+  if (st === "Interview" || st === "Technical Test") return "Interviewing";
+  return st;
+}
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove("hidden");
+  setTimeout(() => toastEl.classList.add("hidden"), 2200);
 }
 
 function escapeHtml(text) {
@@ -106,8 +242,5 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-function escapeAttr(text) {
-  return String(text || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, "\\n");
-}
-
-loadNotes();
+// Initial load
+loadJobs();

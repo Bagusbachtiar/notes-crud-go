@@ -3,58 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Job Application Tracker</title>
+  <title>Job Applications</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <div class="container">
-    <h1>💼 Job Application Tracker</h1>
+    <!-- Top Header -->
+    <header class="page-header">
+      <div>
+        <h1>Job Applications</h1>
+        <p class="subtitle">Your application history, from first application to offer.</p>
+      </div>
+    </header>
 
-    <form id="noteForm">
-      <div class="row">
-        <div class="field">
-          <label>Company *</label>
-          <input id="company" type="text" required placeholder="e.g. GoTo, Traveloka..." />
+    <!-- 6 Status Counter / Filter Cards -->
+    <div class="stats-grid" id="statsGrid">
+      <button type="button" class="stat-card active" data-status="All">
+        <span class="stat-count count-all" id="count-All">0</span>
+        <span class="stat-label">All</span>
+      </button>
+      <button type="button" class="stat-card" data-status="Applied">
+        <span class="stat-count count-applied" id="count-Applied">0</span>
+        <span class="stat-label">Applied</span>
+      </button>
+      <button type="button" class="stat-card" data-status="Interviewing">
+        <span class="stat-count count-interviewing" id="count-Interviewing">0</span>
+        <span class="stat-label">Interviewing</span>
+      </button>
+      <button type="button" class="stat-card" data-status="Offer">
+        <span class="stat-count count-offer" id="count-Offer">0</span>
+        <span class="stat-label">Offer</span>
+      </button>
+      <button type="button" class="stat-card" data-status="Rejected">
+        <span class="stat-count count-rejected" id="count-Rejected">0</span>
+        <span class="stat-label">Rejected</span>
+      </button>
+      <button type="button" class="stat-card" data-status="Withdrawn">
+        <span class="stat-count count-withdrawn" id="count-Withdrawn">0</span>
+        <span class="stat-label">Withdrawn</span>
+      </button>
+    </div>
+
+    <!-- Toolbar + Table Card -->
+    <div class="main-panel">
+      <div class="toolbar">
+        <div class="search-group">
+          <input id="searchInput" type="text" placeholder="Search company, role, website..." />
+          <button type="button" id="searchBtn" class="btn-primary">Search</button>
         </div>
-        <div class="field">
-          <label>Role *</label>
-          <input id="role" type="text" required placeholder="e.g. Backend Go Engineer" />
-        </div>
+        <button type="button" id="openAddModalBtn" class="btn-primary">+ Add Application</button>
       </div>
 
-      <div class="row">
-        <div class="field">
-          <label>Status</label>
-          <select id="statusSelect">
-            <option value="Applied">Applied</option>
-            <option value="Technical Test">Technical Test</option>
-            <option value="Interview">Interview</option>
-            <option value="Offer">Offer</option>
-            <option value="Rejected">Rejected</option>
-          </select>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>COMPANY / ROLE</th>
+              <th>APPLIED</th>
+              <th>STATUS</th>
+              <th>NOTES</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="applicationsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Modal -->
+  <div id="appModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Application</h2>
+        <button type="button" id="closeModalBtn" class="modal-close">&times;</button>
+      </div>
+
+      <form id="noteForm">
+        <div class="form-row">
+          <div class="field">
+            <label>Company *</label>
+            <input id="company" type="text" required placeholder="e.g. PT Avia Avian Tbk." />
+          </div>
+          <div class="field">
+            <label>Role *</label>
+            <input id="role" type="text" required placeholder="e.g. IT Software Engineer" />
+          </div>
         </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Status</label>
+            <select id="statusSelect">
+              <option value="Applied">Applied</option>
+              <option value="Interviewing">Interviewing</option>
+              <option value="Offer">Offer</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Withdrawn">Withdrawn</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Found On (Website)</label>
+            <input id="foundIn" type="text" placeholder="e.g. Indeed, LinkedIn, Glints" />
+          </div>
+        </div>
+
         <div class="field">
-          <label>Job Link (Optional)</label>
+          <label>Job Posting Link</label>
           <input id="jobUrl" type="url" placeholder="https://..." />
         </div>
-              <div class="field">
-        <label>Found In (e.g. LinkedIn, Glints, JobStreet, Referral)</label>
-        <input id="foundIn" type="text" placeholder="Where did you find this job?" />
-      </div>
-      </div>
 
-      <div class="field">
-        <label>Notes</label>
-        <textarea id="content" rows="2" placeholder="Salary expectation, recruiter name, interview notes..."></textarea>
-      </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea id="content" rows="3" placeholder="Salary range, recruiter contact, interview notes..."></textarea>
+        </div>
 
-      <button type="submit">Add Application</button>
-      <p id="status" class="status hidden"></p>
-    </form>
-
-    <h2>Applied Jobs</h2>
-    <div id="notesList" class="notes-list"></div>
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" id="submitBtn" class="btn-primary">Save Application</button>
+        </div>
+      </form>
+    </div>
   </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
 
   <script src="/app.js"></script>
 </body>
