@@ -25,12 +25,36 @@ const contentInput = document.getElementById("content");
 const submitBtn = document.getElementById("submitBtn");
 const toastEl = document.getElementById("toast");
 
-// 1. Fetch all applications from Go backend
+// 1. Fetch filtered applications from Go backend + refresh global counters
 async function loadJobs() {
-  const res = await fetch("/notes");
+  const params = new URLSearchParams();
+  if (activeStatus && activeStatus !== "All") {
+    params.set("status", activeStatus);
+  }
+  const query = searchInput.value.trim();
+  if (query) {
+    params.set("q", query);
+  }
+
+  const url = params.toString() ? `/notes?${params.toString()}` : "/notes";
+  const res = await fetch(url);
   allJobs = (await res.json()) || [];
-  updateCounters();
+
   renderTable();
+  refreshGlobalCounters();
+}
+
+// Keep the 6 top stat cards accurate across ALL applications
+async function refreshGlobalCounters() {
+  const res = await fetch("/notes");
+  const everyJob = (await res.json()) || [];
+  const statuses = ["Applied", "Interviewing", "Offer", "Rejected", "Withdrawn"];
+
+  document.getElementById("count-All").textContent = everyJob.length;
+  statuses.forEach(st => {
+    const count = everyJob.filter(j => normalizeStatus(j.status) === st).length;
+    document.getElementById(`count-${st}`).textContent = count;
+  });
 }
 
 // 2. Update the 6 stat cards
@@ -44,21 +68,9 @@ function updateCounters() {
   });
 }
 
-// 3. Render filtered table rows
+// 3. Render rows returned directly from Go + Postgres
 function renderTable() {
-  const query = searchInput.value.trim().toLowerCase();
-
-  const filtered = allJobs.filter(job => {
-    const matchesStatus = activeStatus === "All" || normalizeStatus(job.status) === activeStatus;
-    const matchesSearch =
-      !query ||
-      (job.company || "").toLowerCase().includes(query) ||
-      (job.role || "").toLowerCase().includes(query) ||
-      (job.found_in || "").toLowerCase().includes(query);
-    return matchesStatus && matchesSearch;
-  });
-
-  if (filtered.length === 0) {
+  if (allJobs.length === 0) {
     applicationsBody.innerHTML = `
       <tr>
         <td colspan="5" style="text-align:center;color:#64748b;padding:2rem;">
@@ -69,7 +81,7 @@ function renderTable() {
     return;
   }
 
-  applicationsBody.innerHTML = filtered.map(job => {
+  applicationsBody.innerHTML = allJobs.map(job => {
     const currentStatus = normalizeStatus(job.status);
     const dateStr = job.created_at ? job.created_at.slice(0, 10) : "-";
 
@@ -89,6 +101,7 @@ function renderTable() {
                 .map(opt => `<option value="${opt}" ${currentStatus === opt ? "selected" : ""}>${opt}</option>`)
                 .join("")}
             </select>
+            <button type="button" class="link-btn link-update" onclick="quickUpdateStatus(${job.id})">Update</button>
           </div>
         </td>
         <td class="notes-cell">
@@ -177,7 +190,12 @@ statsGrid.addEventListener("click", (e) => {
   document.querySelectorAll(".stat-card").forEach(c => c.classList.remove("active"));
   card.classList.add("active");
   activeStatus = card.dataset.status;
-  renderTable();
+  loadJobs(); // Now queries Go backend: /notes?status=...
+});
+
+searchBtn.addEventListener("click", loadJobs);
+searchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") loadJobs();
 });
 
 // Live search & Search button

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5"
@@ -22,12 +24,33 @@ func (s *NoteStore) CreateNote(ctx context.Context, company, role, status, job_u
 }
 
 //GetAllNotes fetches every note from neon porstgres (like Note::all() in Laravel)
-func (s *NoteStore) GetAllNotes(ctx context.Context) ([]Note, error) {
-	query := `SELECT id, company, role, status, job_url, found_in, content, created_at FROM notes ORDER BY id DESC`
+func (s *NoteStore) GetAllNotes(ctx context.Context, status, search string) ([]Note, error) {
+	query := `SELECT id, company, role, status, COALESCE(job_url, ''), COALESCE(found_in, ''), content, created_at FROM notes`
 
-	//in Query return 2 value not like Exec. rows in the db, and the error
-	rows, err := s.db.Query(ctx, query)
-	// this means if err != (is not Equal) to nil (zero) if its error then its not nil (zero+) so run the {}
+	var conditions []string
+	var args []any
+
+	// optional status filter (e.g., ?status=applied)
+	if status != "" && status != "All" {	
+			args = append(args, status)
+			conditions = append(conditions, fmt.Sprintf("status = $%d", len(args)))
+	}
+
+	// Optional case sensitive search filter ignoring any special characters (e.g., ?search=engineer)
+	if search != "" {
+		args = append(args, "%"+search+"%")
+		n := len(args)
+		conditions = append(conditions, fmt.Sprintf("(company ILIKE $%d OR role ILIKE $%d OR found_in ILIKE $%d)", n, n, n))
+	}
+
+	// If there are any conditions, append them to the query
+	if len(conditions) > 0 {
+		query += " WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	query += " ORDER BY id DESC"
+
+	rows, err := s.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -52,10 +75,9 @@ func (s *NoteStore) GetAllNotes(ctx context.Context) ([]Note, error) {
 }
 
 //UpdateNote by ID 
-func (s *NoteStore) UpdateNote(ctx context.Context, id int, company, role, status, job_url, found_in, content string) error {
-	query := `UPDATE notes SET company = $1, role = $2, status = $3, job_url = $4, found_in = $5, content = $6 WHERE id = $7`
-	//is a receipt object returned by PostgreSQL after executing a command. It contains information about the execution of the command, such as the number of rows affected.
-	cmdTag, err := s.db.Exec(ctx, query, company, role, status, job_url, found_in, content, id)
+func (s *NoteStore) UpdateNote(ctx context.Context, id int, company, role, status, found_in, job_url, content string) error {
+	query := `UPDATE notes SET company = $1, role = $2, status = $3, found_in = $4, job_url = $5, content = $6 WHERE id = $7`
+	cmdTag, err := s.db.Exec(ctx, query, company, role, status, found_in, job_url, content, id)
 	if err != nil {
 		return err
 	}

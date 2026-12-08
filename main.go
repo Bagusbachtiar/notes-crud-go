@@ -100,10 +100,14 @@ func main() {
 	//HandleFunc is method and has 2 input in parentheses, the URL pattern and the inline handler. 
 	// for the inline handler here is the ResponseWriter and the Request
 	mux.HandleFunc("GET /notes", func(w http.ResponseWriter, r *http.Request){
+		// Read URL query parameters: e.g /notes?status=Interviewing&q=GoTo
+		status := r.URL.Query().Get("status")
+		search := r.URL.Query().Get("q")
+		
 		//notes is a new local var 
 		//store local var and its a worker that are defined in store.go Named NoteStore 
 		//GetAllNotes is a methode function defined in store.go which is getting data from DB using the user's request context (r.Context()). 
-		notes, err := store.GetAllNotes(r.Context())
+		notes, err := store.GetAllNotes(r.Context(), status, search)
 		if err != nil {
 			//same error handler 
 			log.Printf("DB Query Error: %v", err)
@@ -131,7 +135,7 @@ func main() {
 			return
 		}
 
-		if err := store.UpdateNote(r.Context(), id, input.Company, input.Role, input.Status, input.JobUrl, input.FoundIn, input.Content); err != nil {
+		if err := store.UpdateNote(r.Context(), id, input.Company, input.Role, input.Status, input.FoundIn, input.JobUrl, input.Content); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				http.Error(w, "Note not found", http.StatusNotFound)
 				return
