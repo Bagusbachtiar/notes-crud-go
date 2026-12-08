@@ -73,8 +73,8 @@ function renderTable() {
   if (allJobs.length === 0) {
     applicationsBody.innerHTML = `
       <tr>
-        <td colspan="5" style="text-align:center;color:#64748b;padding:2rem;">
-          No job applications match your filter.
+        <td>
+          <span class="status-badge badge-${escapeHtml(currentStatus)}">${escapeHtml(currentStatus)}</span>
         </td>
       </tr>
     `;
