@@ -74,7 +74,7 @@ function renderTable() {
     applicationsBody.innerHTML = `
       <tr>
         <td>
-          <span class="status-badge badge-${escapeHtml(currentStatus)}">${escapeHtml(currentStatus)}</span>
+          <span class="status-text status-${escapeHtml(currentStatus)}">${escapeHtml(currentStatus)}</span>
         </td>
       </tr>
     `;
