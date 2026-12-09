@@ -79,7 +79,7 @@ func main() {
 		//store is local Var use to connect the db, and  NoteStore ia a struct inside store.go to use pgxpool
 		//CreateNote is a methode also defined in store.go
 		//input is var for a empty box like $store in laravel. then it calls Title calling the Var naming in model.go
-		if err := store.CreateNote(r.Context(), input.Company, input.Status, input.Role, input.JobUrl, input.FoundIn, input.Content); err != nil{
+		if err := store.CreateNote(r.Context(), input.Company, input.Role, input.Status, input.JobUrl, input.FoundIn, input.Content); err != nil{
 			//this is to print the log message and %v is to copy the log and put it in terminal, then err is values or argument
 			log.Printf("DB Insert Error: %v", err)
 			//also built in constan from net/http. then throw the error which this one is from server  
