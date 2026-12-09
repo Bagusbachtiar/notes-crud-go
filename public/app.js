@@ -101,7 +101,6 @@ function renderTable() {
                 .map(opt => `<option value="${opt}" ${currentStatus === opt ? "selected" : ""}>${opt}</option>`)
                 .join("")}
             </select>
-            <button type="button" class="link-btn link-update" onclick="quickUpdateStatus(${job.id})">Update</button>
           </div>
         </td>
         <td class="notes-cell">
