@@ -15,7 +15,7 @@ const closeModalBtn = document.getElementById("closeModalBtn");
 const cancelModalBtn = document.getElementById("cancelModalBtn");
 const noteForm = document.getElementById("noteForm");
 
-// Form inputs
+// Form inputs (inside Modal)
 const companyInput = document.getElementById("company");
 const roleInput = document.getElementById("role");
 const statusSelect = document.getElementById("statusSelect");
@@ -44,7 +44,7 @@ async function loadJobs() {
   refreshGlobalCounters();
 }
 
-// Keep the 6 top stat cards accurate across ALL applications
+// 2. Keep the 6 top stat cards accurate across ALL applications
 async function refreshGlobalCounters() {
   const res = await fetch("/notes");
   const everyJob = (await res.json()) || [];
@@ -57,24 +57,13 @@ async function refreshGlobalCounters() {
   });
 }
 
-// 2. Update the 6 stat cards
-function updateCounters() {
-  const statuses = ["Applied", "Interviewing", "Offer", "Rejected", "Withdrawn"];
-  document.getElementById("count-All").textContent = allJobs.length;
-
-  statuses.forEach(st => {
-    const count = allJobs.filter(j => normalizeStatus(j.status) === st).length;
-    document.getElementById(`count-${st}`).textContent = count;
-  });
-}
-
-// 3. Render rows returned directly from Go + Postgres
+// 3. Render rows returned directly from Go + Postgres (Plain status text only)
 function renderTable() {
   if (allJobs.length === 0) {
     applicationsBody.innerHTML = `
       <tr>
-        <td>
-          <span class="status-text status-${escapeHtml(currentStatus)}">${escapeHtml(currentStatus)}</span>
+        <td colspan="5" style="text-align:center;color:#64748b;padding:2rem;">
+          No job applications match your filter.
         </td>
       </tr>
     `;
@@ -95,13 +84,7 @@ function renderTable() {
         </td>
         <td class="date-cell">${escapeHtml(dateStr)}</td>
         <td>
-          <div class="status-cell">
-            <select id="row-status-${job.id}" class="inline-status">
-              ${["Applied", "Interviewing", "Offer", "Rejected", "Withdrawn"]
-                .map(opt => `<option value="${opt}" ${currentStatus === opt ? "selected" : ""}>${opt}</option>`)
-                .join("")}
-            </select>
-          </div>
+          <span class="status-text status-${escapeHtml(currentStatus)}">${escapeHtml(currentStatus)}</span>
         </td>
         <td class="notes-cell">
           ${job.content ? escapeHtml(job.content) : `<span class="notes-empty">No notes</span>`}
@@ -117,34 +100,7 @@ function renderTable() {
   }).join("");
 }
 
-// 4. Inline status Update button (PUT /notes/{id})
-async function quickUpdateStatus(id) {
-  const job = allJobs.find(j => j.id === id);
-  if (!job) return;
-
-  const newStatus = document.getElementById(`row-status-${id}`).value;
-  const payload = {
-    company: job.company,
-    role: job.role,
-    status: newStatus,
-    found_in: job.found_in || "",
-    job_url: job.job_url || "",
-    content: job.content || ""
-  };
-
-  const res = await fetch(`/notes/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-
-  if (res.ok) {
-    showToast(`Status updated to ${newStatus}`);
-    loadJobs();
-  }
-}
-
-// 5. Modal Form Submit (POST /notes or PUT /notes/{id})
+// 4. Modal Form Submit (POST /notes or PUT /notes/{id})
 noteForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const payload = {
@@ -172,7 +128,7 @@ noteForm.addEventListener("submit", async (e) => {
   }
 });
 
-// 6. Delete Application (DELETE /notes/{id})
+// 5. Delete Application (DELETE /notes/{id})
 async function deleteJob(id) {
   const res = await fetch(`/notes/${id}`, { method: "DELETE" });
   if (res.ok) {
@@ -181,7 +137,7 @@ async function deleteJob(id) {
   }
 }
 
-// Stat card filtering
+// Stat card filtering (queries Go backend: /notes?status=...)
 statsGrid.addEventListener("click", (e) => {
   const card = e.target.closest(".stat-card");
   if (!card) return;
@@ -189,17 +145,14 @@ statsGrid.addEventListener("click", (e) => {
   document.querySelectorAll(".stat-card").forEach(c => c.classList.remove("active"));
   card.classList.add("active");
   activeStatus = card.dataset.status;
-  loadJobs(); // Now queries Go backend: /notes?status=...
+  loadJobs();
 });
 
+// Search controls (queries Go backend: /notes?q=...)
 searchBtn.addEventListener("click", loadJobs);
 searchInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") loadJobs();
 });
-
-// Live search & Search button
-searchInput.addEventListener("input", renderTable);
-searchBtn.addEventListener("click", renderTable);
 
 // Modal controls
 openAddModalBtn.addEventListener("click", () => {
