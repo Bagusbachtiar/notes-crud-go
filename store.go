@@ -36,7 +36,7 @@ func (s *NoteStore) GetAllNotes(ctx context.Context, status, search string) ([]N
 			conditions = append(conditions, fmt.Sprintf("status = $%d", len(args)))
 	}
 
-	// Optional case sensitive search filter ignoring any special characters (e.g., ?search=engineer)
+	// Optional caase sensitive search filter ignoring any special characters (e.g., ?search=engineer)
 	if search != "" {
 		args = append(args, "%"+search+"%")
 		n := len(args)
