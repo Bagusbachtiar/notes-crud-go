@@ -170,7 +170,7 @@ func main() {
 	})
 
 
-	//show message in terminal if Program is running or error. when error then just terminates program
+	//show message ain terminal if Program is running or error. when error then just terminates program
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080" // Default port if not specified in environment
